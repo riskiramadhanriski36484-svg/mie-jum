@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+@keyframes dropInBowl {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.22);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(3px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes noodleSettle {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bowlShakeToss {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  15% {
+    transform: translate3d(-7px, -5px, 0) rotate(-6deg) scale(1.02);
+  }
+  32% {
+    transform: translate3d(8px, -8px, 0) rotate(6deg) scale(1.03);
+  }
+  48% {
+    transform: translate3d(-7px, 4px, 0) rotate(-5deg) scale(1.01);
+  }
+  65% {
+    transform: translate3d(6px, -6px, 0) rotate(5deg) scale(1.03);
+  }
+  82% {
+    transform: translate3d(-4px, 3px, 0) rotate(-3deg) scale(1.01);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes noodleStirSwirl {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  30% {
+    transform: rotate(125deg) scale(0.95);
+  }
+  65% {
+    transform: rotate(260deg) scale(1.04);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes chopstickStir {
+  0% {
+    transform: translate(0px, 0px) rotate(-14deg);
+  }
+  25% {
+    transform: translate(22px, -14px) rotate(-4deg);
+  }
+  50% {
+    transform: translate(0px, -24px) rotate(10deg);
+  }
+  75% {
+    transform: translate(-22px, -10px) rotate(-6deg);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(-14deg);
+  }
+}
+
+@keyframes finalDishReveal {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.88) rotate(-14deg);
+    filter: brightness(1.15);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) rotate(2deg);
+    filter: brightness(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+}
+
+.animate-drop-in {
+  animation: dropInBowl 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-noodle-settle {
+  animation: noodleSettle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bowl-shake {
+  animation: bowlShakeToss 0.65s ease-in-out infinite;
+}
+
+.animate-noodle-stir {
+  animation: noodleStirSwirl 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-chopstick-stir {
+  animation: chopstickStir 0.65s linear infinite;
+}
+
+.animate-final-reveal {
+  animation: finalDishReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bowl-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+.bowl-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fbbf24;
+  border: 2px solid #1c1917;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.bowl-range::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+  background: #fde68a;
+}
+
+.bowl-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fbbf24;
+  border: 2px solid #1c1917;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+  cursor: pointer;
+}
+
+@keyframes chefBob {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-1.5deg);
+  }
+}
+
+@keyframes chefArmStir {
+  0%, 100% {
+    transform: rotate(-8deg) translate(0px, 0px);
+  }
+  50% {
+    transform: rotate(12deg) translate(5px, -4px);
+  }
+}
+
+@keyframes wokToss {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-5px) rotate(-7deg);
+  }
+  70% {
+    transform: translateY(1px) rotate(3deg);
+  }
+}
+
+@keyframes flameFlicker {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.92;
+  }
+  33% {
+    transform: scaleY(1.22) scaleX(0.94);
+    opacity: 1;
+  }
+  66% {
+    transform: scaleY(0.88) scaleX(1.06);
+    opacity: 0.85;
+  }
+}
+
+@keyframes steamFloat {
+  0% {
+    transform: translateY(8px) scale(0.85);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-22px) scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes noodleHop {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  45% {
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+
+@keyframes clocheLift {
+  0%, 100% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-11px) rotate(2deg);
+  }
+}
+
+@keyframes sparklePop {
+  0%, 100% {
+    transform: scale(0.75) rotate(0deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.2) rotate(20deg);
+    opacity: 1;
+  }
+}
+
+.animate-chef-bob {
+  animation: chefBob 1.3s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.animate-chef-arm {
+  animation: chefArmStir 0.65s ease-in-out infinite;
+  transform-origin: 112px 104px;
+}
+
+.animate-wok-toss {
+  animation: wokToss 0.85s ease-in-out infinite;
+  transform-origin: 165px 128px;
+}
+
+.animate-flame-flicker {
+  animation: flameFlicker 0.45s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.animate-steam-1 {
+  animation: steamFloat 2.1s ease-out infinite;
+}
+
+.animate-steam-2 {
+  animation: steamFloat 2.1s ease-out 0.65s infinite;
+}
+
+.animate-steam-3 {
+  animation: steamFloat 2.1s ease-out 1.25s infinite;
+}
+
+.animate-noodle-hop {
+  animation: noodleHop 0.85s ease-in-out infinite;
+}
+
+.animate-cloche-lift {
+  animation: clocheLift 2.2s ease-in-out infinite;
+}
+
+.animate-sparkle-pop {
+  animation: sparklePop 1.6s ease-in-out infinite;
+}
+
+@keyframes chefArtFloat {
+  0%, 100% {
+    transform: scale(1.03) translateY(0px);
+  }
+  50% {
+    transform: scale(1.06) translateY(-4px);
+  }
+}
+
+@keyframes heatGlowPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.animate-chef-art {
+  animation: chefArtFloat 3.6s ease-in-out infinite;
+}
+
+.animate-heat-pulse {
+  animation: heatGlowPulse 1.4s ease-in-out infinite;
+}

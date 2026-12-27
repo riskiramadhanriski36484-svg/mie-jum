@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  COOKING
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum OrderType {
+  DINE_IN
+  TAKEAWAY
+  DELIVERY
+}
+
+model NoodleBase {
+  id          String      @id @default(uuid())
+  name        String
+  slug        String      @unique
+  description String?
+  basePrice   Int
+  model3dUrl  String
+  imageUrl    String?
+  stock       Int?
+  isAvailable Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderItems  OrderItem[]
+}
+
+model Topping {
+  id          String             @id @default(uuid())
+  name        String
+  slug        String             @unique
+  price       Int
+  model3dUrl  String
+  imageUrl    String?
+  stock       Int?
+  posX        Float              @default(0)
+  posY        Float              @default(0.5)
+  posZ        Float              @default(0)
+  isAvailable Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  orderItems  OrderItemTopping[]
+}
+
+model Seasoning {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  description  String?
+  forNoodles   String   @default("Semua Varian Mie")
+  imageSrc     String
+  left         String   @default("50%")
+  top          String   @default("51%")
+  widthPercent Int      @default(42)
+  rotateDeg    Int      @default(0)
+  overlayStyle String   @default("rempah")
+  isAvailable  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderCode       String      @unique
+  customerName    String
+  customerPhone   String?
+  orderType       OrderType   @default(DINE_IN)
+  tableOrNotes    String?
+  deliveryZone    String?
+  deliveryAddress String?
+  deliveryFee     Int         @default(0)
+  totalAmount     Int
+  status          OrderStatus @default(PENDING)
+  snapToken       String?
+  redirectUrl     String?
+  paidAt          DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id           String             @id @default(uuid())
+  orderId      String
+  noodleBaseId String
+  spicyLevel   Int                @default(1)
+  quantity     Int                @default(1)
+  unitPrice    Int
+  subtotal     Int
+  order        Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  noodleBase   NoodleBase         @relation(fields: [noodleBaseId], references: [id])
+  toppings     OrderItemTopping[]
+}
+
+model OrderItemTopping {
+  id          String    @id @default(uuid())
+  orderItemId String
+  toppingId   String
+  quantity    Int       @default(1)
+  unitPrice   Int
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  topping     Topping   @relation(fields: [toppingId], references: [id])
+
+  @@unique([orderItemId, toppingId])
+}
