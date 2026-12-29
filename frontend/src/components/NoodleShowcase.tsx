@@ -589,103 +589,110 @@ export function NoodleShowcase({
 
                     {/* Layer 4: Topping-Topping Masuk & Menyatu dengan Mie di Mangkok */}
                     {!isEmptyBowl &&
-                      activeToppings.map((topping, idx) => {
-                        const placement = getToppingPlacement(
-                          topping.slug,
-                          topping.name,
-                          idx,
-                          selectedNoodle?.slug,
-                          topping.posX,
-                          topping.posZ,
-                        );
+                      (() => {
+                        const seenCounts: Record<string, number> = {};
+                        return activeToppings.map((topping, idx) => {
+                          const duplicateRank = seenCounts[topping.id] ?? 0;
+                          seenCounts[topping.id] = duplicateRank + 1;
+                          const instanceKey = `${topping.id}-${duplicateRank}`;
+                          const placement = getToppingPlacement(
+                            topping.slug,
+                            topping.name,
+                            idx,
+                            selectedNoodle?.slug,
+                            topping.posX,
+                            topping.posZ,
+                            duplicateRank,
+                          );
 
-                        if (!placement) {
-                          const fallbackAngles = [
-                            { left: '38%', top: '60%' },
-                            { left: '62%', top: '60%' },
-                            { left: '50%', top: '36%' },
-                            { left: '42%', top: '48%' },
-                          ];
-                          const pos =
-                            fallbackAngles[idx % fallbackAngles.length];
+                          if (!placement) {
+                            const fallbackAngles = [
+                              { left: '38%', top: '60%' },
+                              { left: '62%', top: '60%' },
+                              { left: '50%', top: '36%' },
+                              { left: '42%', top: '48%' },
+                            ];
+                            const pos =
+                              fallbackAngles[idx % fallbackAngles.length];
+                            return (
+                              <button
+                                key={instanceKey}
+                                type="button"
+                                onClick={() => onRemoveTopping?.(topping.id)}
+                                title={`Klik untuk kurangi 1x ${topping.name}`}
+                                style={{
+                                  left: pos.left,
+                                  top: pos.top,
+                                  zIndex: 19 + idx,
+                                }}
+                                className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer focus:outline-none"
+                              >
+                                <span className="inline-block px-2.5 py-1 rounded-full bg-amber-500 text-stone-950 font-bold text-[10px] shadow-lg hover:scale-110 transition animate-drop-in">
+                                  {topping.name}
+                                </span>
+                              </button>
+                            );
+                          }
+
                           return (
                             <button
-                              key={topping.id}
+                              key={instanceKey}
                               type="button"
                               onClick={() => onRemoveTopping?.(topping.id)}
-                              title={`Klik untuk melepas ${topping.name}`}
+                              title={`${topping.name} — klik untuk kurangi 1x dari mangkok`}
                               style={{
-                                left: pos.left,
-                                top: pos.top,
-                                zIndex: 19 + idx,
+                                left: placement.left,
+                                top: placement.top,
+                                width: `${placement.widthPercent}%`,
+                                zIndex: placement.zIndex,
+                                opacity: placement.opacity ?? 1,
                               }}
-                              className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer focus:outline-none"
+                              className="absolute -translate-x-1/2 -translate-y-1/2 group/item focus:outline-none cursor-pointer"
                             >
-                              <span className="inline-block px-2.5 py-1 rounded-full bg-amber-500 text-stone-950 font-bold text-[10px] shadow-lg hover:scale-110 transition animate-drop-in">
-                                {topping.name}
-                              </span>
+                              <div className="relative w-full animate-drop-in transition-transform duration-200 group-hover/item:scale-105">
+                                {/* Bayangan kontak agar topping terasa tenggelam/menempel di atas mie */}
+                                {hasNoodle && placement.nestShadow && (
+                                  <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute -inset-x-[6%] top-[14%] -bottom-[10%] rounded-full bg-[radial-gradient(ellipse_at_50%_58%,rgba(16,6,1,0.72)_0%,rgba(24,10,3,0.34)_48%,transparent_76%)] blur-[2px]"
+                                  />
+                                )}
+                                <img
+                                  src={
+                                    resolveMediaUrl(topping.imageUrl) ??
+                                    placement.imageSrc
+                                  }
+                                  alt={topping.name}
+                                  draggable={false}
+                                  style={{
+                                    transform: `rotate(${placement.rotateDeg}deg)`,
+                                    filter: hasNoodle
+                                      ? placement.blendFilter
+                                      : undefined,
+                                    maskImage: hasNoodle
+                                      ? placement.maskImage
+                                      : undefined,
+                                    WebkitMaskImage: hasNoodle
+                                      ? placement.maskImage
+                                      : undefined,
+                                  }}
+                                  className="relative w-full h-auto object-contain drop-shadow-[0_6px_12px_rgba(12,5,1,0.65)]"
+                                />
+                                {/* Sedikit pantulan warna kuah/chili oil di bagian bawah topping agar menyatu */}
+                                {hasNoodle && spicyLevel > 0 && placement.nestShadow && (
+                                  <div
+                                    aria-hidden="true"
+                                    style={{
+                                      opacity: 0.14 + spiceIntensity * 0.18,
+                                    }}
+                                    className="pointer-events-none absolute inset-[8%] rounded-full bg-[radial-gradient(ellipse_at_50%_75%,rgba(185,28,28,0.55)_0%,rgba(194,65,12,0.22)_50%,transparent_78%)] mix-blend-multiply"
+                                  />
+                                )}
+                              </div>
                             </button>
                           );
-                        }
-
-                        return (
-                          <button
-                            key={topping.id}
-                            type="button"
-                            onClick={() => onRemoveTopping?.(topping.id)}
-                            title={`${topping.name} — klik untuk melepas dari mangkok`}
-                            style={{
-                              left: placement.left,
-                              top: placement.top,
-                              width: `${placement.widthPercent}%`,
-                              zIndex: placement.zIndex,
-                              opacity: placement.opacity ?? 1,
-                            }}
-                            className="absolute -translate-x-1/2 -translate-y-1/2 group/item focus:outline-none cursor-pointer"
-                          >
-                            <div className="relative w-full animate-drop-in transition-transform duration-200 group-hover/item:scale-105">
-                              {/* Bayangan kontak agar topping terasa tenggelam/menempel di atas mie */}
-                              {hasNoodle && placement.nestShadow && (
-                                <div
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute -inset-x-[6%] top-[14%] -bottom-[10%] rounded-full bg-[radial-gradient(ellipse_at_50%_58%,rgba(16,6,1,0.72)_0%,rgba(24,10,3,0.34)_48%,transparent_76%)] blur-[2px]"
-                                />
-                              )}
-                              <img
-                                src={
-                                  resolveMediaUrl(topping.imageUrl) ??
-                                  placement.imageSrc
-                                }
-                                alt={topping.name}
-                                draggable={false}
-                                style={{
-                                  transform: `rotate(${placement.rotateDeg}deg)`,
-                                  filter: hasNoodle
-                                    ? placement.blendFilter
-                                    : undefined,
-                                  maskImage: hasNoodle
-                                    ? placement.maskImage
-                                    : undefined,
-                                  WebkitMaskImage: hasNoodle
-                                    ? placement.maskImage
-                                    : undefined,
-                                }}
-                                className="relative w-full h-auto object-contain drop-shadow-[0_6px_12px_rgba(12,5,1,0.65)]"
-                              />
-                              {/* Sedikit pantulan warna kuah/chili oil di bagian bawah topping agar menyatu */}
-                              {hasNoodle && spicyLevel > 0 && placement.nestShadow && (
-                                <div
-                                  aria-hidden="true"
-                                  style={{
-                                    opacity: 0.14 + spiceIntensity * 0.18,
-                                  }}
-                                  className="pointer-events-none absolute inset-[8%] rounded-full bg-[radial-gradient(ellipse_at_50%_75%,rgba(185,28,28,0.55)_0%,rgba(194,65,12,0.22)_50%,transparent_78%)] mix-blend-multiply"
-                                />
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
+                        });
+                      })()}
                   </div>
                 )}
 
@@ -839,7 +846,11 @@ export function NoodleShowcase({
                 <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-400/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="space-y-0.5 text-left">
                     <p className="text-xs font-bold text-emerald-200">
-                      ✓ {lastAddedBowl.noodleName} ({lastAddedBowl.toppings.length}{' '}
+                      ✓ {lastAddedBowl.noodleName} (
+                      {lastAddedBowl.toppings.reduce(
+                        (s, t) => s + (t.quantity ?? 1),
+                        0,
+                      )}{' '}
                       topping, {lastAddedBowl.seasonings.length} bumbu) masuk Keranjang Makanan!
                     </p>
                     <p className="text-[11px] text-emerald-100/80">
@@ -1047,15 +1058,33 @@ export function NoodleShowcase({
                 <span>×</span>
               </button>
             ))}
-            {activeToppings.map((t, i) => (
+            {Array.from(
+              activeToppings
+                .reduce((map, t) => {
+                  const curr = map.get(t.id);
+                  if (curr) {
+                    curr.count += 1;
+                  } else {
+                    map.set(t.id, { topping: t, count: 1 });
+                  }
+                  return map;
+                }, new Map<string, { topping: Topping; count: number }>())
+                .values(),
+            ).map(({ topping, count }, i) => (
               <button
-                key={t.id}
+                key={topping.id}
                 type="button"
-                onClick={() => onRemoveTopping?.(t.id)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-red-950/60 border border-amber-400/40 text-xs text-amber-100 transition cursor-pointer"
+                onClick={() => onRemoveTopping?.(topping.id)}
+                title="Klik untuk mengurangi 1"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-red-950/60 border border-amber-400/40 text-xs text-amber-100 transition cursor-pointer"
               >
                 <span className="font-bold text-amber-300">#{i + 1}</span>
-                <span>{t.name}</span>
+                <span>{topping.name}</span>
+                {count > 1 && (
+                  <span className="px-1.5 py-0.2 rounded bg-amber-400/25 text-amber-200 font-bold">
+                    ×{count}
+                  </span>
+                )}
                 <span>×</span>
               </button>
             ))}

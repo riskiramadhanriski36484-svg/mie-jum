@@ -64,7 +64,10 @@ function formatTime(iso?: string | null) {
 }
 
 function computeCartItemUnit(item: CartItem) {
-  const toppingsSum = item.toppings.reduce((acc, t) => acc + t.price, 0);
+  const toppingsSum = item.toppings.reduce(
+    (acc, t) => acc + t.price * Math.max(1, t.quantity ?? 1),
+    0,
+  );
   return item.basePrice + toppingsSum;
 }
 
@@ -367,7 +370,13 @@ export function OrdersHistoryPage({
                           <div className="text-xs text-stone-300">
                             <span className="text-stone-400">Topping:</span>{' '}
                             {item.toppings.length > 0
-                              ? item.toppings.map((t) => t.name).join(', ')
+                              ? item.toppings
+                                  .map((t) =>
+                                    (t.quantity ?? 1) > 1
+                                      ? `${t.name} ×${t.quantity}`
+                                      : t.name,
+                                  )
+                                  .join(', ')
                               : 'Original tanpa tambahan topping'}
                           </div>
 

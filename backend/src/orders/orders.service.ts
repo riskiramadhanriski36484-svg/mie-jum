@@ -489,13 +489,26 @@ export class OrdersService {
     items: {
       quantity: number;
       noodleBase: { name: string };
+      toppings?: { quantity: number; topping: { name: string } }[];
     }[];
   }) {
     const ownerPhone = process.env.STORE_OWNER_WA?.trim();
     if (!ownerPhone) return;
 
     const itemSummary = order.items
-      .map((i) => `- ${i.noodleBase.name} (${i.quantity}x)`)
+      .map((i) => {
+        const tNames =
+          i.toppings && i.toppings.length > 0
+            ? ` (+ ${i.toppings
+                .map((t) =>
+                  t.quantity > 1
+                    ? `${t.topping.name} x${t.quantity}`
+                    : t.topping.name,
+                )
+                .join(', ')})`
+            : '';
+        return `- ${i.noodleBase.name} (${i.quantity}x)${tNames}`;
+      })
       .join('\n');
 
     const lines = [

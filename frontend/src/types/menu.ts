@@ -64,6 +64,7 @@ export interface CartToppingItem {
   name: string;
   slug: string;
   price: number;
+  quantity?: number;
   imageUrl?: string | null;
 }
 

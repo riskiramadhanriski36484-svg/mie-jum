@@ -129,7 +129,9 @@ export function App() {
   const [isEmptyBowl, setIsEmptyBowl] = useState<boolean>(true);
   const [showFinalDish, setShowFinalDish] = useState<boolean>(false);
   const [selectedNoodleId, setSelectedNoodleId] = useState<string>('');
-  const [selectedToppingIds, setSelectedToppingIds] = useState<string[]>([]);
+  const [selectedToppingCounts, setSelectedToppingCounts] = useState<
+    Record<string, number>
+  >({});
   const [selectedSeasoningIds, setSelectedSeasoningIds] = useState<string[]>(
     [],
   );
@@ -301,12 +303,28 @@ export function App() {
     [noodles, selectedNoodleId],
   );
 
+  const selectedToppingEntries = useMemo(() => {
+    if (isEmptyBowl) return [];
+    return Object.entries(selectedToppingCounts)
+      .filter(([, qty]) => qty > 0)
+      .map(([id, qty]) => {
+        const topping = toppings.find((t) => t.id === id);
+        return topping ? { topping, quantity: qty } : null;
+      })
+      .filter((e): e is { topping: Topping; quantity: number } => Boolean(e));
+  }, [isEmptyBowl, toppings, selectedToppingCounts]);
+
   const selectedToppings = useMemo(() => {
     if (isEmptyBowl) return [];
-    return selectedToppingIds
-      .map((id) => toppings.find((t) => t.id === id))
-      .filter((t): t is Topping => Boolean(t));
-  }, [isEmptyBowl, toppings, selectedToppingIds]);
+    return selectedToppingEntries.flatMap(({ topping, quantity: qty }) =>
+      Array.from({ length: qty }, () => topping),
+    );
+  }, [isEmptyBowl, selectedToppingEntries]);
+
+  const selectedToppingTotalCount = useMemo(
+    () => selectedToppingEntries.reduce((sum, e) => sum + e.quantity, 0),
+    [selectedToppingEntries],
+  );
 
   const selectedSeasonings = useMemo(() => {
     if (isEmptyBowl) return [];
@@ -322,9 +340,12 @@ export function App() {
 
   const estimatedTotal = useMemo(() => {
     const base = !isEmptyBowl ? (selectedNoodle?.basePrice ?? 0) : 0;
-    const toppingsSum = selectedToppings.reduce((acc, t) => acc + t.price, 0);
+    const toppingsSum = selectedToppingEntries.reduce(
+      (acc, e) => acc + e.topping.price * e.quantity,
+      0,
+    );
     return (base + toppingsSum) * Math.max(1, quantity) + deliveryFee;
-  }, [isEmptyBowl, selectedNoodle, selectedToppings, quantity, deliveryFee]);
+  }, [isEmptyBowl, selectedNoodle, selectedToppingEntries, quantity, deliveryFee]);
 
   const handleSelectNoodle = (id: string) => {
     setSelectedNoodleId(id);
@@ -337,7 +358,7 @@ export function App() {
     setIsEmptyBowl(true);
     setShowFinalDish(false);
     setSelectedNoodleId('');
-    setSelectedToppingIds([]);
+    setSelectedToppingCounts({});
     setSelectedSeasoningIds([]);
     setInfoMsg(null);
   };
@@ -368,9 +389,12 @@ export function App() {
       .map((slug) => toppings.find((t) => t.slug === slug)?.id)
       .filter((id): id is string => Boolean(id));
 
-    setSelectedToppingIds((prev) => {
-      const merged = new Set([...prev, ...signatureIds]);
-      return Array.from(merged);
+    setSelectedToppingCounts((prev) => {
+      const next = { ...prev };
+      for (const id of signatureIds) {
+        if (!next[id]) next[id] = 1;
+      }
+      return next;
     });
     setIsEmptyBowl(false);
     setShowFinalDish(true);
@@ -379,26 +403,38 @@ export function App() {
     );
   };
 
-  const toggleTopping = (id: string) => {
-    const nextIds = selectedToppingIds.includes(id)
-      ? selectedToppingIds.filter((item) => item !== id)
-      : [...selectedToppingIds, id];
+  const changeToppingQty = useCallback(
+    (id: string, delta: number) => {
+      const target = toppings.find((t) => t.id === id);
+      const maxPerBowl =
+        target && target.stock !== null && target.stock !== undefined
+          ? Math.floor(target.stock / Math.max(1, quantity))
+          : 10;
 
-    setSelectedToppingIds(nextIds);
+      const currentQty = selectedToppingCounts[id] ?? 0;
+      const nextQty = Math.min(Math.max(0, maxPerBowl), Math.max(0, currentQty + delta));
 
-    if (
-      !selectedNoodleId &&
-      nextIds.length === 0 &&
-      selectedSeasoningIds.length === 0
-    ) {
-      setIsEmptyBowl(true);
+      const nextCounts = { ...selectedToppingCounts };
+      if (nextQty <= 0) {
+        delete nextCounts[id];
+      } else {
+        nextCounts[id] = nextQty;
+      }
+
+      setSelectedToppingCounts(nextCounts);
+
+      const hasToppings = Object.values(nextCounts).some((q) => q > 0);
+      if (!selectedNoodleId && !hasToppings && selectedSeasoningIds.length === 0) {
+        setIsEmptyBowl(true);
+        setShowFinalDish(false);
+        return;
+      }
+
+      setIsEmptyBowl(false);
       setShowFinalDish(false);
-      return;
-    }
-
-    setIsEmptyBowl(false);
-    setShowFinalDish(false);
-  };
+    },
+    [toppings, quantity, selectedToppingCounts, selectedNoodleId, selectedSeasoningIds.length],
+  );
 
   const toggleSeasoning = (id: string) => {
     const nextIds = selectedSeasoningIds.includes(id)
@@ -409,7 +445,7 @@ export function App() {
 
     if (
       !selectedNoodleId &&
-      selectedToppingIds.length === 0 &&
+      selectedToppingTotalCount === 0 &&
       nextIds.length === 0
     ) {
       setIsEmptyBowl(true);
@@ -557,9 +593,9 @@ export function App() {
             noodleBaseId: selectedNoodle.id,
             spicyLevel,
             quantity: Math.max(1, quantity),
-            toppings: selectedToppingIds.map((toppingId) => ({
-              toppingId,
-              quantity: 1,
+            toppings: selectedToppingEntries.map((entry) => ({
+              toppingId: entry.topping.id,
+              quantity: entry.quantity,
             })),
           },
         ],
@@ -583,7 +619,11 @@ export function App() {
           noodleName: selectedNoodle.name,
           spicyLevel,
           quantity: Math.max(1, quantity),
-          toppingNames: selectedToppings.map((t) => t.name),
+          toppingNames: selectedToppingEntries.map((e) =>
+            e.quantity > 1
+              ? `${e.topping.name} ×${e.quantity}`
+              : e.topping.name,
+          ),
           seasoningNames: selectedSeasonings.map((s) => s.name),
           totalAmount: createdOrder.totalAmount,
         });
@@ -717,13 +757,13 @@ export function App() {
       noodle: NoodleBase;
       spicyLevel: number;
       quantity: number;
-      toppings: Topping[];
+      toppings: Array<{ topping: Topping; quantity: number }>;
       seasonings: SeasoningItem[];
       stirred?: boolean;
     }) => {
       const qtyToAdd = Math.max(1, payload.quantity);
       const toppingKey = payload.toppings
-        .map((t) => t.id)
+        .map((e) => `${e.topping.id}:${e.quantity}`)
         .sort()
         .join(',');
       const seasoningKey = payload.seasonings
@@ -738,7 +778,7 @@ export function App() {
             item.noodleId === payload.noodle.id &&
             item.spicyLevel === payload.spicyLevel &&
             item.toppings
-              .map((t) => t.id)
+              .map((t) => `${t.id}:${Math.max(1, t.quantity ?? 1)}`)
               .sort()
               .join(',') === toppingKey &&
             item.seasonings
@@ -765,11 +805,12 @@ export function App() {
           basePrice: payload.noodle.basePrice,
           spicyLevel: payload.spicyLevel,
           quantity: qtyToAdd,
-          toppings: payload.toppings.map((t) => ({
-            id: t.id,
-            name: t.name,
-            slug: t.slug,
-            price: t.price,
+          toppings: payload.toppings.map((e) => ({
+            id: e.topping.id,
+            name: e.topping.name,
+            slug: e.topping.slug,
+            price: e.topping.price,
+            quantity: e.quantity,
           })),
           seasonings: payload.seasonings.map((s) => ({
             id: s.id,
@@ -792,11 +833,12 @@ export function App() {
         basePrice: payload.noodle.basePrice,
         spicyLevel: payload.spicyLevel,
         quantity: qtyToAdd,
-        toppings: payload.toppings.map((t) => ({
-          id: t.id,
-          name: t.name,
-          slug: t.slug,
-          price: t.price,
+        toppings: payload.toppings.map((e) => ({
+          id: e.topping.id,
+          name: e.topping.name,
+          slug: e.topping.slug,
+          price: e.topping.price,
+          quantity: e.quantity,
         })),
         seasonings: payload.seasonings.map((s) => ({
           id: s.id,
@@ -814,7 +856,7 @@ export function App() {
     setIsEmptyBowl(true);
     setShowFinalDish(false);
     setSelectedNoodleId('');
-    setSelectedToppingIds([]);
+    setSelectedToppingCounts({});
     setSelectedSeasoningIds([]);
     setQuantity(1);
   }, []);
@@ -827,7 +869,7 @@ export function App() {
       noodle: targetNoodle,
       spicyLevel,
       quantity: Math.max(1, quantity),
-      toppings: selectedToppings,
+      toppings: selectedToppingEntries,
       seasonings: selectedSeasonings,
       stirred: true,
     });
@@ -843,7 +885,7 @@ export function App() {
     resetBuilderToEmptyBowl,
     selectedNoodle,
     selectedSeasonings,
-    selectedToppings,
+    selectedToppingEntries,
     spicyLevel,
   ]);
 
@@ -857,7 +899,7 @@ export function App() {
       noodle: selectedNoodle,
       spicyLevel,
       quantity: Math.max(1, quantity),
-      toppings: selectedToppings,
+      toppings: selectedToppingEntries,
       seasonings: selectedSeasonings,
       stirred: false,
     });
@@ -881,8 +923,8 @@ export function App() {
         model3dUrl: '',
         isAvailable: true,
       };
-    const matchedToppings = lastAddedBowl.toppings.map(
-      (t) =>
+    const matchedToppings = lastAddedBowl.toppings.map((t) => ({
+      topping:
         toppings.find((orig) => orig.id === t.id) ?? {
           id: t.id,
           name: t.name,
@@ -894,7 +936,8 @@ export function App() {
           posZ: 0,
           isAvailable: true,
         },
-    );
+      quantity: Math.max(1, t.quantity ?? 1),
+    }));
     const matchedSeasonings = lastAddedBowl.seasonings
       .map((s) => seasonings.find((orig) => orig.id === s.id))
       .filter((s): s is SeasoningItem => Boolean(s));
@@ -925,7 +968,10 @@ export function App() {
         noodle: input.noodle,
         spicyLevel: input.spicyLevel,
         quantity: input.quantity,
-        toppings: input.selectedToppings,
+        toppings: input.selectedToppings.map((topping) => ({
+          topping,
+          quantity: 1,
+        })),
         seasonings: [],
         stirred: false,
       });
@@ -960,7 +1006,11 @@ export function App() {
 
   const handleLoadCartItemToBuilder = (item: CartItem) => {
     setSelectedNoodleId(item.noodleId);
-    setSelectedToppingIds(item.toppings.map((t) => t.id));
+    const loadedCounts: Record<string, number> = {};
+    for (const t of item.toppings) {
+      loadedCounts[t.id] = (loadedCounts[t.id] ?? 0) + Math.max(1, t.quantity ?? 1);
+    }
+    setSelectedToppingCounts(loadedCounts);
     setSelectedSeasoningIds(item.seasonings.map((s) => s.id));
     setSpicyLevel(item.spicyLevel);
     setQuantity(item.quantity);
@@ -1018,7 +1068,7 @@ export function App() {
           quantity: Math.max(1, item.quantity),
           toppings: item.toppings.map((t) => ({
             toppingId: t.id,
-            quantity: 1,
+            quantity: Math.max(1, t.quantity ?? 1),
           })),
         })),
       });
@@ -1047,11 +1097,16 @@ export function App() {
             spicyLevel: item.spicyLevel,
             sourceLabel:
               item.source === 'racik' ? 'Hasil Racik & Aduk' : 'Pesan Langsung',
-            toppingNames: item.toppings.map((t) => t.name),
+            toppingNames: item.toppings.map((t) =>
+              (t.quantity ?? 1) > 1 ? `${t.name} ×${t.quantity}` : t.name,
+            ),
             seasoningNames: item.seasonings.map((s) => s.name),
             lineTotal:
               (item.basePrice +
-                item.toppings.reduce((acc, t) => acc + t.price, 0)) *
+                item.toppings.reduce(
+                  (acc, t) => acc + t.price * Math.max(1, t.quantity ?? 1),
+                  0,
+                )) *
               Math.max(1, item.quantity),
           })),
           totalAmount: createdOrder.totalAmount,
@@ -1344,7 +1399,7 @@ export function App() {
               toppings={toppings}
               seasonings={seasonings}
               selectedNoodleId={selectedNoodleId}
-              selectedToppingIds={selectedToppingIds}
+              selectedToppingCounts={selectedToppingCounts}
               selectedSeasoningIds={selectedSeasoningIds}
               isEmptyBowl={isEmptyBowl}
               estimatedTotal={estimatedTotal}
@@ -1361,7 +1416,7 @@ export function App() {
                 setIsEmptyBowl(false);
                 setShowFinalDish(true);
               }}
-              onToggleTopping={toggleTopping}
+              onChangeToppingQty={changeToppingQty}
               onToggleSeasoning={toggleSeasoning}
               onQuickOrder={handleQuickOrder}
               onAddDirectToCart={handleAddDirectToCart}
@@ -1407,7 +1462,7 @@ export function App() {
                   onRevealFinalDish={handleRevealFinalDish}
                   onBackToAssembly={handleBackToAssembly}
                   onCompleteSignatureRecipe={handleCompleteSignatureRecipe}
-                  onRemoveTopping={toggleTopping}
+                  onRemoveTopping={(id) => changeToppingQty(id, -1)}
                   onRemoveSeasoning={toggleSeasoning}
                   onBowlStirred={handleBowlStirred}
                   justAddedToCart={justAddedToCart}
@@ -1583,16 +1638,21 @@ export function App() {
                 {/* Pilihan Topping */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-stone-400">
-                      Topping
-                    </span>
-                    {selectedToppingIds.length > 0 && (
+                    <div>
+                      <span className="text-xs font-medium text-stone-400">
+                        Topping
+                      </span>
+                      <span className="ml-2 text-[10px] text-stone-500">
+                        (Klik ulang / + untuk tambah porsi)
+                      </span>
+                    </div>
+                    {selectedToppingTotalCount > 0 && (
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedToppingIds([]);
+                          setSelectedToppingCounts({});
                           setShowFinalDish(false);
-                          if (!selectedNoodleId) {
+                          if (!selectedNoodleId && selectedSeasoningIds.length === 0) {
                             setIsEmptyBowl(true);
                           }
                         }}
@@ -1604,21 +1664,42 @@ export function App() {
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                     {toppings.map((topping) => {
-                      const checked =
-                        !isEmptyBowl && selectedToppingIds.includes(topping.id);
+                      const count = !isEmptyBowl
+                        ? (selectedToppingCounts[topping.id] ?? 0)
+                        : 0;
+                      const checked = count > 0;
                       const outOfStock = topping.stock === 0;
+                      const maxedOut =
+                        topping.stock !== null &&
+                        topping.stock !== undefined &&
+                        count * Math.max(1, quantity) >= topping.stock;
                       const lowStock =
                         topping.stock !== null &&
                         topping.stock !== undefined &&
                         topping.stock > 0 &&
                         topping.stock <= 10;
                       return (
-                        <button
+                        <div
                           key={topping.id}
-                          type="button"
-                          disabled={outOfStock}
-                          onClick={() => toggleTopping(topping.id)}
-                          className={`flex items-center justify-between gap-1.5 sm:gap-2.5 p-2 sm:p-2.5 rounded-xl border text-xs transition ${
+                          role="button"
+                          tabIndex={outOfStock ? -1 : 0}
+                          aria-disabled={outOfStock}
+                          onClick={() => {
+                            if (!outOfStock && !maxedOut) {
+                              changeToppingQty(topping.id, 1);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (
+                              (e.key === 'Enter' || e.key === ' ') &&
+                              !outOfStock &&
+                              !maxedOut
+                            ) {
+                              e.preventDefault();
+                              changeToppingQty(topping.id, 1);
+                            }
+                          }}
+                          className={`flex items-center justify-between gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-xl border text-xs transition select-none ${
                             outOfStock
                               ? 'bg-stone-950/40 border-stone-800/60 text-stone-500 opacity-55 cursor-not-allowed'
                               : checked
@@ -1652,16 +1733,42 @@ export function App() {
                               </div>
                             </div>
                           </div>
-                          <span
-                            className={`h-4 w-4 sm:h-5 sm:w-5 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-bold shrink-0 transition ${
-                              checked
-                                ? 'bg-amber-400 text-stone-950'
-                                : 'bg-stone-800 text-stone-400'
-                            }`}
-                          >
-                            {outOfStock ? '×' : checked ? '✓' : '+'}
-                          </span>
-                        </button>
+                          {outOfStock ? (
+                            <span className="h-5 w-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 bg-stone-800 text-stone-400">
+                              ×
+                            </span>
+                          ) : checked ? (
+                            <div
+                              className="inline-flex items-center gap-0.5 rounded-lg bg-stone-950/90 border border-amber-400/50 p-0.5 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => changeToppingQty(topping.id, -1)}
+                                aria-label={`Kurangi ${topping.name}`}
+                                className="h-5 w-5 rounded bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-xs flex items-center justify-center cursor-pointer"
+                              >
+                                −
+                              </button>
+                              <span className="px-1 text-[11px] font-extrabold text-amber-300 tabular-nums">
+                                {count}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={maxedOut}
+                                onClick={() => changeToppingQty(topping.id, 1)}
+                                aria-label={`Tambah ${topping.name}`}
+                                className="h-5 w-5 rounded bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-stone-950 font-bold text-xs flex items-center justify-center cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="h-5 w-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 bg-stone-800 text-stone-400">
+                              +
+                            </span>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -1678,7 +1785,7 @@ export function App() {
                         type="button"
                         onClick={() => {
                           setSelectedSeasoningIds([]);
-                          if (!selectedNoodleId && selectedToppingIds.length === 0) {
+                          if (!selectedNoodleId && selectedToppingTotalCount === 0) {
                             setIsEmptyBowl(true);
                           }
                         }}
@@ -1748,8 +1855,14 @@ export function App() {
                   <div className="flex justify-between gap-2">
                     <span className="text-stone-400 shrink-0">Topping:</span>
                     <span className="font-medium text-amber-300 text-right leading-relaxed">
-                      {selectedToppings.length > 0
-                        ? selectedToppings.map((t) => t.name).join(', ')
+                      {selectedToppingEntries.length > 0
+                        ? selectedToppingEntries
+                            .map((e) =>
+                              e.quantity > 1
+                                ? `${e.topping.name} ×${e.quantity}`
+                                : e.topping.name,
+                            )
+                            .join(', ')
                         : '-'}
                     </span>
                   </div>

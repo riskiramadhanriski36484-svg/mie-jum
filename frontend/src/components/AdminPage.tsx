@@ -70,7 +70,13 @@ function exportOrdersToCsv(orders: AdminOrderRecord[]) {
       .map((item) => {
         const toppings =
           item.toppings.length > 0
-            ? ` [${item.toppings.map((t) => t.topping.name).join(', ')}]`
+            ? ` [${item.toppings
+                .map((t) =>
+                  t.quantity > 1
+                    ? `${t.topping.name} x${t.quantity}`
+                    : t.topping.name,
+                )
+                .join(', ')}]`
             : '';
         return `${item.noodleBase.name} x${item.quantity} (Pedas ${item.spicyLevel}/5)${toppings}`;
       })
@@ -113,7 +119,15 @@ function printKitchenReceipt(order: AdminOrderRecord) {
     .map((item) => {
       const toppingText =
         item.toppings.length > 0
-          ? `<div style="font-size:11px;color:#444;margin-top:2px;">+ Topping: ${escapeHtml(item.toppings.map((t) => t.topping.name).join(', '))}</div>`
+          ? `<div style="font-size:11px;color:#444;margin-top:2px;">+ Topping: ${escapeHtml(
+              item.toppings
+                .map((t) =>
+                  t.quantity > 1
+                    ? `${t.topping.name} ×${t.quantity}`
+                    : t.topping.name,
+                )
+                .join(', '),
+            )}</div>`
           : '';
       return `
         <div style="border-bottom:1px dashed #999;padding:6px 0;">
@@ -1341,7 +1355,11 @@ export function AdminPage({
                                   Topping:{' '}
                                   <span className="text-stone-200">
                                     {item.toppings
-                                      .map((t) => t.topping.name)
+                                      .map((t) =>
+                                        t.quantity > 1
+                                          ? `${t.topping.name} ×${t.quantity}`
+                                          : t.topping.name,
+                                      )
                                       .join(', ')}
                                   </span>
                                 </div>

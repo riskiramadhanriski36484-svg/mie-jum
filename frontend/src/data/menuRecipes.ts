@@ -120,6 +120,7 @@ export function getToppingPlacement(
   noodleSlug = '',
   posX = 0,
   posZ = 0,
+  duplicateRank = 0,
 ): ToppingPlacement | null {
   const cutoutSrc = getToppingImageUrl(slug, name);
   const imageSrc = cutoutSrc ?? getProcedural3DToppingImage(name, slug);
@@ -132,145 +133,169 @@ export function getToppingPlacement(
   const isKwetiau =
     noodleKey.includes('kwetiau') || noodleKey.includes('chilioil');
 
-  if (key.includes('mentai')) {
-    return {
-      imageSrc,
-      left: isJebew ? '47%' : '50%',
-      top: isJebew ? '55%' : '54%',
-      widthPercent: isJebew ? 55 : 48,
-      rotateDeg: -3,
-      zIndex: 12,
-      opacity: 0.96,
-      maskImage: MASK_SAUCE,
-      nestShadow: true,
-      blendFilter: 'brightness(0.97) contrast(1.05) saturate(1.06)',
-    };
-  }
-
-  if (key.includes('pangsit')) {
-    return {
-      imageSrc,
-      left: isBangladesh ? '68%' : isJebew ? '75%' : '73%',
-      top: isBangladesh ? '25%' : isJebew ? '33%' : '31%',
-      widthPercent: isBangladesh ? 27 : 26,
-      rotateDeg: isBangladesh ? 14 : isJebew ? 20 : 22,
-      zIndex: 14,
-      nestShadow: true,
-      blendFilter: WARM_FOOD_FILTER,
-    };
-  }
-
-  if (key.includes('telur')) {
-    return {
-      imageSrc,
-      left: isBangladesh ? '51%' : isKwetiau ? '64%' : isJebew ? '66%' : '50%',
-      top: isBangladesh ? '49%' : isKwetiau ? '54%' : isJebew ? '58%' : '49%',
-      widthPercent: isBangladesh ? 20 : 19,
-      rotateDeg: 18,
-      zIndex: 16,
-      nestShadow: true,
-      blendFilter: 'brightness(0.97) contrast(1.05) saturate(1.06)',
-    };
-  }
-
-  if (key.includes('tabur')) {
-    return {
-      imageSrc,
-      left: isBangladesh ? '67%' : isJebew ? '34%' : isKwetiau ? '34%' : '62%',
-      top: isBangladesh ? '63%' : isJebew ? '64%' : isKwetiau ? '62%' : '66%',
-      widthPercent: isBangladesh ? 31 : 27,
-      rotateDeg: 10,
-      zIndex: 13,
-      maskImage: MASK_MINCED,
-      nestShadow: true,
-      blendFilter: WARM_FOOD_FILTER,
-    };
-  }
-
-  if (
-    key.includes('ayam') ||
-    key.includes('chicken') ||
-    key.includes('chiken')
-  ) {
-    if (isJebew) {
+  const rawPlacement = (() => {
+    if (key.includes('mentai')) {
       return {
         imageSrc,
-        left: '49%',
-        top: '27%',
-        widthPercent: 41,
-        rotateDeg: 40,
-        zIndex: 15,
+        left: isJebew ? '47%' : '50%',
+        top: isJebew ? '55%' : '54%',
+        widthPercent: isJebew ? 55 : 48,
+        rotateDeg: -3,
+        zIndex: 12,
+        opacity: 0.96,
+        maskImage: MASK_SAUCE,
+        nestShadow: true,
+        blendFilter: 'brightness(0.97) contrast(1.05) saturate(1.06)',
+      };
+    }
+
+    if (key.includes('pangsit')) {
+      return {
+        imageSrc,
+        left: isBangladesh ? '68%' : isJebew ? '75%' : '73%',
+        top: isBangladesh ? '25%' : isJebew ? '33%' : '31%',
+        widthPercent: isBangladesh ? 27 : 26,
+        rotateDeg: isBangladesh ? 14 : isJebew ? 20 : 22,
+        zIndex: 14,
         nestShadow: true,
         blendFilter: WARM_FOOD_FILTER,
       };
     }
 
-    if (isKwetiau) {
+    if (key.includes('telur')) {
       return {
         imageSrc,
-        left: '40%',
+        left: isBangladesh ? '51%' : isKwetiau ? '64%' : isJebew ? '66%' : '50%',
+        top: isBangladesh ? '49%' : isKwetiau ? '54%' : isJebew ? '58%' : '49%',
+        widthPercent: isBangladesh ? 20 : 19,
+        rotateDeg: 18,
+        zIndex: 16,
+        nestShadow: true,
+        blendFilter: 'brightness(0.97) contrast(1.05) saturate(1.06)',
+      };
+    }
+
+    if (key.includes('tabur')) {
+      return {
+        imageSrc,
+        left: isBangladesh ? '67%' : isJebew ? '34%' : isKwetiau ? '34%' : '62%',
+        top: isBangladesh ? '63%' : isJebew ? '64%' : isKwetiau ? '62%' : '66%',
+        widthPercent: isBangladesh ? 31 : 27,
+        rotateDeg: 10,
+        zIndex: 13,
+        maskImage: MASK_MINCED,
+        nestShadow: true,
+        blendFilter: WARM_FOOD_FILTER,
+      };
+    }
+
+    if (
+      key.includes('ayam') ||
+      key.includes('chicken') ||
+      key.includes('chiken')
+    ) {
+      if (isJebew) {
+        return {
+          imageSrc,
+          left: '49%',
+          top: '27%',
+          widthPercent: 41,
+          rotateDeg: 40,
+          zIndex: 15,
+          nestShadow: true,
+          blendFilter: WARM_FOOD_FILTER,
+        };
+      }
+
+      if (isKwetiau) {
+        return {
+          imageSrc,
+          left: '40%',
+          top: '34%',
+          widthPercent: 42,
+          rotateDeg: 174,
+          zIndex: 15,
+          nestShadow: true,
+          blendFilter: WARM_FOOD_FILTER,
+        };
+      }
+
+      return {
+        imageSrc,
+        left: '34%',
         top: '34%',
-        widthPercent: 42,
-        rotateDeg: 174,
+        widthPercent: 35,
+        rotateDeg: 165,
         zIndex: 15,
         nestShadow: true,
         blendFilter: WARM_FOOD_FILTER,
       };
     }
 
+    if (key.includes('daun bawang')) {
+      return {
+        imageSrc,
+        left: isBangladesh ? '37%' : isJebew ? '47%' : '48%',
+        top: isBangladesh ? '40%' : isJebew ? '50%' : '51%',
+        widthPercent: isBangladesh ? 27 : 25,
+        rotateDeg: isBangladesh ? -14 : -8,
+        zIndex: 18,
+        blendFilter: WARM_GARNISH_FILTER,
+      };
+    }
+
+    if (key.includes('bawang goreng')) {
+      return {
+        imageSrc,
+        left: isBangladesh ? '36%' : isJebew ? '50%' : '51%',
+        top: isBangladesh ? '49%' : isJebew ? '53%' : '52%',
+        widthPercent: isBangladesh ? 30 : 28,
+        rotateDeg: isBangladesh ? 8 : 5,
+        zIndex: 19,
+        blendFilter: WARM_GARNISH_FILTER,
+      };
+    }
+
+    const slot = FALLBACK_SLOTS[fallbackIndex % FALLBACK_SLOTS.length];
+    const hasCustomCoords = Math.abs(posX) > 0.01 || Math.abs(posZ) > 0.01;
+    const left = hasCustomCoords
+      ? `${Math.round(clampPercent(50 + posX * 26, 26, 74))}%`
+      : slot.left;
+    const top = hasCustomCoords
+      ? `${Math.round(clampPercent(50 + posZ * 26, 26, 74))}%`
+      : slot.top;
+
     return {
       imageSrc,
-      left: '34%',
-      top: '34%',
-      widthPercent: 35,
-      rotateDeg: 165,
-      zIndex: 15,
+      left,
+      top,
+      widthPercent: 25,
+      rotateDeg: hasCustomCoords ? 0 : slot.rotateDeg,
+      zIndex: 17 + fallbackIndex,
       nestShadow: true,
       blendFilter: WARM_FOOD_FILTER,
     };
+  })();
+
+  if (duplicateRank <= 0) {
+    return rawPlacement;
   }
 
-  if (key.includes('daun bawang')) {
-    return {
-      imageSrc,
-      left: isBangladesh ? '37%' : isJebew ? '47%' : '48%',
-      top: isBangladesh ? '40%' : isJebew ? '50%' : '51%',
-      widthPercent: isBangladesh ? 27 : 25,
-      rotateDeg: isBangladesh ? -14 : -8,
-      zIndex: 18,
-      blendFilter: WARM_GARNISH_FILTER,
-    };
-  }
-
-  if (key.includes('bawang goreng')) {
-    return {
-      imageSrc,
-      left: isBangladesh ? '36%' : isJebew ? '50%' : '51%',
-      top: isBangladesh ? '49%' : isJebew ? '53%' : '52%',
-      widthPercent: isBangladesh ? 30 : 28,
-      rotateDeg: isBangladesh ? 8 : 5,
-      zIndex: 19,
-      blendFilter: WARM_GARNISH_FILTER,
-    };
-  }
-
-  const slot = FALLBACK_SLOTS[fallbackIndex % FALLBACK_SLOTS.length];
-  const hasCustomCoords = Math.abs(posX) > 0.01 || Math.abs(posZ) > 0.01;
-  const left = hasCustomCoords
-    ? `${Math.round(clampPercent(50 + posX * 26, 26, 74))}%`
-    : slot.left;
-  const top = hasCustomCoords
-    ? `${Math.round(clampPercent(50 + posZ * 26, 26, 74))}%`
-    : slot.top;
+  const extraOffsets = [
+    { dx: -11, dy: 8, rot: -16 },
+    { dx: 11, dy: -7, rot: 18 },
+    { dx: -8, dy: -10, rot: 26 },
+    { dx: 9, dy: 9, rot: -22 },
+  ];
+  const off = extraOffsets[(duplicateRank - 1) % extraOffsets.length];
+  const baseLeft = parseFloat(rawPlacement.left) || 50;
+  const baseTop = parseFloat(rawPlacement.top) || 50;
 
   return {
-    imageSrc,
-    left,
-    top,
-    widthPercent: 25,
-    rotateDeg: hasCustomCoords ? 0 : slot.rotateDeg,
-    zIndex: 17 + fallbackIndex,
-    nestShadow: true,
-    blendFilter: WARM_FOOD_FILTER,
+    ...rawPlacement,
+    left: `${Math.round(clampPercent(baseLeft + off.dx, 24, 76))}%`,
+    top: `${Math.round(clampPercent(baseTop + off.dy, 24, 76))}%`,
+    rotateDeg: rawPlacement.rotateDeg + off.rot,
+    zIndex: rawPlacement.zIndex + duplicateRank,
   };
 }

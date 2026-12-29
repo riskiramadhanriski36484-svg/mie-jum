@@ -35,7 +35,7 @@ interface AllMenuPageProps {
   toppings: Topping[];
   seasonings: SeasoningItem[];
   selectedNoodleId: string;
-  selectedToppingIds: string[];
+  selectedToppingCounts: Record<string, number>;
   selectedSeasoningIds: string[];
   isEmptyBowl: boolean;
   estimatedTotal: number;
@@ -48,7 +48,7 @@ interface AllMenuPageProps {
   defaultTableOrNotes: string;
   onSelectNoodle: (id: string) => void;
   onInspectFinalDish: (id: string) => void;
-  onToggleTopping: (id: string) => void;
+  onChangeToppingQty: (id: string, delta: number) => void;
   onToggleSeasoning: (id: string) => void;
   onQuickOrder: (input: QuickOrderInput) => Promise<void>;
   onAddDirectToCart: (input: {
@@ -86,7 +86,7 @@ export function AllMenuPage({
   toppings,
   seasonings,
   selectedNoodleId,
-  selectedToppingIds,
+  selectedToppingCounts,
   selectedSeasoningIds,
   isEmptyBowl,
   estimatedTotal,
@@ -99,7 +99,7 @@ export function AllMenuPage({
   defaultTableOrNotes,
   onSelectNoodle,
   onInspectFinalDish,
-  onToggleTopping,
+  onChangeToppingQty,
   onToggleSeasoning,
   onQuickOrder,
   onAddDirectToCart,
@@ -516,24 +516,46 @@ export function AllMenuPage({
 
       {/* Bagian 3: Daftar Topping */}
       <section className="space-y-4">
-        <div className="border-b border-stone-800/80 pb-2">
+        <div className="border-b border-stone-800/80 pb-2 flex items-baseline justify-between gap-2">
           <h3 className="text-base font-bold uppercase tracking-wider text-stone-200">
             Topping
           </h3>
+          <span className="text-[11px] text-stone-400">
+            Klik ulang / tombol + untuk porsi ganda
+          </span>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
           {toppings.map((topping) => {
-            const checked =
-              !isEmptyBowl && selectedToppingIds.includes(topping.id);
+            const count = !isEmptyBowl ? (selectedToppingCounts[topping.id] ?? 0) : 0;
+            const checked = count > 0;
             const depleted = topping.stock === 0;
+            const maxedOut =
+              topping.stock !== null &&
+              topping.stock !== undefined &&
+              count >= topping.stock;
             return (
-              <button
+              <div
                 key={topping.id}
-                type="button"
-                disabled={depleted}
-                onClick={() => onToggleTopping(topping.id)}
-                className={`flex items-center justify-between gap-2 sm:gap-3 p-2 sm:p-3 rounded-xl border text-left transition bg-[#141210] ${
+                role="button"
+                tabIndex={depleted ? -1 : 0}
+                aria-disabled={depleted}
+                onClick={() => {
+                  if (!depleted && !maxedOut) {
+                    onChangeToppingQty(topping.id, 1);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    (e.key === 'Enter' || e.key === ' ') &&
+                    !depleted &&
+                    !maxedOut
+                  ) {
+                    e.preventDefault();
+                    onChangeToppingQty(topping.id, 1);
+                  }
+                }}
+                className={`flex items-center justify-between gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-xl border text-left transition bg-[#141210] select-none ${
                   depleted
                     ? 'opacity-45 border-stone-800 cursor-not-allowed'
                     : checked
@@ -566,18 +588,42 @@ export function AllMenuPage({
                     </div>
                   </div>
                 </div>
-                <span
-                  className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-semibold shrink-0 ${
-                    depleted
-                      ? 'bg-red-950/60 text-red-300'
-                      : checked
-                      ? 'bg-amber-500 text-stone-950'
-                      : 'bg-stone-800 text-stone-300'
-                  }`}
-                >
-                  {depleted ? '×' : checked ? '✓' : '+'}
-                </span>
-              </button>
+                {depleted ? (
+                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-red-950/60 text-red-300">
+                    ×
+                  </span>
+                ) : checked ? (
+                  <div
+                    className="inline-flex items-center gap-0.5 rounded-lg bg-stone-900 border border-amber-400/50 p-0.5 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onChangeToppingQty(topping.id, -1)}
+                      aria-label={`Kurangi ${topping.name}`}
+                      className="h-5 w-5 rounded bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-xs flex items-center justify-center cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span className="px-1 text-[11px] font-extrabold text-amber-300 tabular-nums">
+                      {count}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={maxedOut}
+                      onClick={() => onChangeToppingQty(topping.id, 1)}
+                      aria-label={`Tambah ${topping.name}`}
+                      className="h-5 w-5 rounded bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-stone-950 font-bold text-xs flex items-center justify-center cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                ) : (
+                  <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-semibold shrink-0 bg-stone-800 text-stone-300">
+                    +
+                  </span>
+                )}
+              </div>
             );
           })}
         </div>
@@ -588,7 +634,10 @@ export function AllMenuPage({
         <div className="text-xs sm:text-sm text-stone-300">
           Racikan aktif:{' '}
           <strong className="text-white">
-            {selectedToppingIds.length} topping
+            {isEmptyBowl
+              ? 0
+              : Object.values(selectedToppingCounts).reduce((a, b) => a + b, 0)}{' '}
+            topping
           </strong>
           ,{' '}
           <strong className="text-white">
